@@ -1,4 +1,4 @@
-package co.edu.vetcita.appointments.service;
+﻿package co.edu.vetcita.appointments.service;
 
 import co.edu.vetcita.appointments.domain.Appointment;
 import co.edu.vetcita.appointments.domain.AppointmentStatus;
@@ -167,9 +167,8 @@ public class AppointmentService {
     public DashboardMetricsDTO getAdminDashboardMetrics() {
         long citasHoy = appointmentRepository.countAppointmentsToday();
         long proximas = appointmentRepository.countUpcomingAppointments();
-        
         long totalClientes = userServiceApi.countTotalClients();
-        long totalMascotas = petModuleApi.countTotalPets();     
+        long totalMascotas = petModuleApi.countTotalPets();
 
         List<AppointmentResponseDTO> citasHoyList = appointmentRepository
                 .findByAppointmentDateAndStatusNot(LocalDate.now(), AppointmentStatus.CANCELLED)

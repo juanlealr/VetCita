@@ -16,6 +16,7 @@ import java.util.stream.Collectors;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
@@ -110,12 +111,14 @@ public class ProfileController {
     }
 
     @GetMapping("/receptionists")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<List<UserProfileDTO>> getAllReceptionists() {
         List<UserProfileDTO> receptionists = profileService.getAllReceptionists();
         return ResponseEntity.ok(receptionists);
     }
 
     @PostMapping("/receptionists")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<UserProfileDTO> createReceptionist(@RequestBody RegisterRequestDTO request) {
         UserProfileDTO newReceptionist = profileService.createReceptionist(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(newReceptionist);

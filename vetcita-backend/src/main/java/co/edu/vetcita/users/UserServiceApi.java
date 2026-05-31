@@ -57,5 +57,4 @@ public class UserServiceApi {
                 .map(user -> user.getFirstName() + " " + user.getLastName())
                 .orElse("Cliente eliminado");
     }
-
 }
