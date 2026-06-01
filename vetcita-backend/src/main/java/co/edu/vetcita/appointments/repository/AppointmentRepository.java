@@ -17,6 +17,7 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
         List<Appointment> findByClientIdOrderByAppointmentDateDescAppointmentTimeDesc(Long clientId);
         List<Appointment> findByVetIdOrderByAppointmentDateDescAppointmentTimeDesc(Long vetId);
 
+        List<Appointment> findByStatusAndAppointmentDateAndAppointmentTimeBefore(AppointmentStatus status, LocalDate date, LocalTime time);
         List<Appointment> findByPetIdOrderByAppointmentDateDescAppointmentTimeDesc(Long petId);
     
         List<Appointment> findByVetIdAndAppointmentDateAndStatusNot(

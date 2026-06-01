@@ -18,6 +18,8 @@ import co.edu.vetcita.users.UserServiceApi;
 import co.edu.vetcita.vets.VetModuleApi;
 import co.edu.vetcita.security.JwtService;
 import lombok.RequiredArgsConstructor;
+
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -247,9 +249,25 @@ public class AppointmentService {
                 .totalMascotas(totalMascotas)
                 .ultimasCitas(ultimasCitas)
                 .build();
-    }
-
-    // ========== MÉTODOS PRIVADOS ==========
+            }
+            
+        @Scheduled(fixedDelay = 60000)
+        @Transactional
+            public void updateInProgressAppointments() {
+                LocalDate today = LocalDate.now();
+                LocalTime currentTime = LocalTime.now();
+                
+                List<Appointment> appointments = appointmentRepository.findByStatusAndAppointmentDateAndAppointmentTimeBefore(
+                    AppointmentStatus.SCHEDULED, today, currentTime);
+                
+                for (Appointment appt : appointments) {
+                    // Si la hora actual es igual o posterior a la hora de la cita
+                    if (!appt.getAppointmentTime().isAfter(currentTime)) {
+                        appt.setStatus(AppointmentStatus.IN_PROGRESS);
+                    }
+                }
+                appointmentRepository.saveAll(appointments);
+            }
 
     private AppointmentResponseDTO mapToDTO(Appointment appointment) {
         PetInfo petInfo = petModuleApi.getPetInfo(appointment.getPetId());
