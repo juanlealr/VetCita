@@ -36,13 +36,13 @@ public class PetController {
     }
 
     @GetMapping("/user/{userId}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN','RECEPTIONIST')")
     public ResponseEntity<List<PetResponseDTO>> getPetsByUserId(@PathVariable Long userId) {
         return ResponseEntity.ok(petService.getMyPets(userId)); 
     }
 
     @PostMapping("/user/{userId}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN','RECEPTIONIST')")
     public ResponseEntity<PetResponseDTO> registerPetForUser(
             @PathVariable Long userId, 
             @Valid @RequestBody PetRequestDTO request) {

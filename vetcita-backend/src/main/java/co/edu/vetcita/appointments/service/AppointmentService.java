@@ -1,4 +1,4 @@
-﻿package co.edu.vetcita.appointments.service;
+package co.edu.vetcita.appointments.service;
 
 import co.edu.vetcita.appointments.domain.Appointment;
 import co.edu.vetcita.appointments.domain.AppointmentStatus;
@@ -14,8 +14,12 @@ import co.edu.vetcita.users.UserServiceApi;
 import co.edu.vetcita.vets.VetModuleApi;
 import co.edu.vetcita.security.JwtService;
 import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -26,6 +30,8 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class AppointmentService {
+
+    private static final Logger logger = LoggerFactory.getLogger(AppointmentService.class);
 
     private final AppointmentRepository appointmentRepository;
     private final JwtService jwtService;
@@ -42,7 +48,17 @@ public class AppointmentService {
     private static final DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ofPattern("HH:mm");
 
     public AppointmentResponseDTO createAppointment(AppointmentRequestDTO request, String token) {
-        Long clientId = jwtService.extractUserId(token.substring(7));
+        String jwt = normalizeToken(token);
+        Long userId = jwtService.extractUserId(jwt);
+        String userRole = jwtService.extractRole(jwt);
+
+        Long clientId = userId;
+        if (userRole != null && (userRole.contains("RECEPTIONIST") || userRole.contains("ADMIN"))) {
+            clientId = request.getClientId();
+            if (clientId == null) {
+                throw new IllegalArgumentException("El ID del cliente es obligatorio para crear una cita como recepcionista.");
+            }
+        }
 
         List<String> availableTimes = getAvailableTimes(request.getVetId(), request.getDate(), null);
         String requestedTimeStr = request.getTime().format(TIME_FORMATTER);
@@ -66,7 +82,8 @@ public class AppointmentService {
     }
 
     public List<AppointmentResponseDTO> getMyClientAppointments(String token) {
-        Long clientId = jwtService.extractUserId(token.substring(7));
+        String jwt = normalizeToken(token);
+        Long clientId = jwtService.extractUserId(jwt);
         return appointmentRepository.findByClientIdOrderByAppointmentDateDescAppointmentTimeDesc(clientId)
                 .stream()
                 .map(this::mapToDTO)
@@ -89,13 +106,15 @@ public class AppointmentService {
 
     @Transactional
     public void cancelAppointment(Long appointmentId, String token) {
-        Long clientId = jwtService.extractUserId(token.substring(7));
+        String jwt = normalizeToken(token);
+        Long userId = jwtService.extractUserId(jwt);
+        String userRole = jwtService.extractRole(jwt);
 
         Appointment appointment = appointmentRepository.findById(appointmentId)
                 .orElseThrow(() -> new RuntimeException("Cita no encontrada"));
 
-        if (!appointment.getClientId().equals(clientId)) {
-            throw new IllegalStateException("No tienes permiso para cancelar esta cita.");
+        if (!hasPermissionToModify(userId, userRole, appointment)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No tienes permiso para cancelar esta cita.");
         }
 
         appointment.setStatus(AppointmentStatus.CANCELLED);
@@ -103,14 +122,59 @@ public class AppointmentService {
     }
 
     @Transactional
+    public void confirmAppointment(Long appointmentId, String token) {
+        String jwt = normalizeToken(token);
+        Long userId = jwtService.extractUserId(jwt);
+        String userRole = jwtService.extractRole(jwt);
+
+        Appointment appointment = appointmentRepository.findById(appointmentId)
+                .orElseThrow(() -> new RuntimeException("Cita no encontrada"));
+
+        if (!hasPermissionToModify(userId, userRole, appointment)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No tienes permiso para confirmar esta cita.");
+        }
+
+        if (appointment.getStatus() == AppointmentStatus.CANCELLED || appointment.getStatus() == AppointmentStatus.COMPLETED || appointment.getStatus() == AppointmentStatus.MISSED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "No se puede confirmar esta cita.");
+        }
+
+        try {
+            appointment.setStatus(AppointmentStatus.CONFIRMED);
+            appointmentRepository.save(appointment);
+        } catch (Exception e) {
+            System.err.println("Error confirmando cita ID: " + appointmentId);
+            System.err.println("Estado actual: " + appointment.getStatus());
+            System.err.println("Error detalles: " + e.getMessage());
+            e.printStackTrace();
+            throw e;
+        }
+    }
+
+    private String normalizeToken(String token) {
+        if (token == null || token.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authorization token inválido o ausente.");
+        }
+        return token.startsWith("Bearer ") ? token.substring(7) : token;
+    }
+
+    private boolean hasPermissionToModify(Long userId, String userRole, Appointment appointment) {
+        boolean isReceptionist = userRole != null && userRole.contains("RECEPTIONIST");
+        boolean isAdmin = userRole != null && userRole.contains("ADMIN");
+        boolean isOwner = userId != null && appointment.getClientId() != null && appointment.getClientId().equals(userId);
+        return isOwner || isReceptionist || isAdmin;
+    }
+
+    @Transactional
     public AppointmentResponseDTO updateAppointment(AppointmentUpdateDTO dto, String token) {
-        Long clientId = jwtService.extractUserId(token.substring(7));
+        String jwt = normalizeToken(token);
+        Long clientId = jwtService.extractUserId(jwt);
 
         Appointment appointment = appointmentRepository.findById(dto.getId())
                 .orElseThrow(() -> new RuntimeException("Cita no encontrada con id: " + dto.getId()));
 
-        if (!appointment.getClientId().equals(clientId)) {
-            throw new IllegalStateException("No tienes permiso para modificar esta cita.");
+        String userRole = jwtService.extractRole(jwt);
+        if (!hasPermissionToModify(clientId, userRole, appointment)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No tienes permiso para modificar esta cita.");
         }
 
         if (appointment.getStatus() == AppointmentStatus.CANCELLED) {
@@ -118,7 +182,7 @@ public class AppointmentService {
         }
 
         boolean isAvailable = appointmentRepository.isTimeSlotAvailableExcludingSelf(
-                appointment.getVetId(),
+                dto.getVetId(),
                 dto.getDate(),
                 dto.getTime(),
                 dto.getId()
@@ -127,6 +191,8 @@ public class AppointmentService {
             throw new IllegalStateException("El horario seleccionado no está disponible.");
         }
 
+        appointment.setServiceId(dto.getServiceId());
+        appointment.setVetId(dto.getVetId());
         appointment.setAppointmentDate(dto.getDate());
         appointment.setAppointmentTime(dto.getTime());
 
@@ -164,6 +230,33 @@ public class AppointmentService {
                 .collect(Collectors.toList());
     }
 
+    public List<AppointmentResponseDTO> getPendingAppointmentsForMonth(int year, int month) {
+        LocalDate startDate = LocalDate.of(year, month, 1);
+        LocalDate endDate = startDate.withDayOfMonth(startDate.lengthOfMonth());
+
+        return appointmentRepository
+                .findByAppointmentDateBetweenAndStatusOrderByAppointmentTimeAsc(startDate, endDate, AppointmentStatus.PENDING)
+                .stream()
+                .map(this::mapToDTO)
+                .collect(Collectors.toList());
+    }
+
+    public List<AppointmentResponseDTO> getPendingAppointmentsByDate(LocalDate date) {
+        return appointmentRepository
+                .findByAppointmentDateAndStatusOrderByAppointmentTimeAsc(date, AppointmentStatus.PENDING)
+                .stream()
+                .map(this::mapToDTO)
+                .collect(Collectors.toList());
+    }
+
+    public List<AppointmentResponseDTO> getAppointmentsByDate(LocalDate date) {
+        return appointmentRepository
+                .findByAppointmentDateAndStatusNot(date, AppointmentStatus.CANCELLED)
+                .stream()
+                .map(this::mapToDTO)
+                .collect(Collectors.toList());
+    }
+
     public DashboardMetricsDTO getAdminDashboardMetrics() {
         long citasHoy = appointmentRepository.countAppointmentsToday();
         long proximas = appointmentRepository.countUpcomingAppointments();
@@ -182,12 +275,23 @@ public class AppointmentService {
                 .map(this::mapToDTO)
                 .collect(Collectors.toList());
 
+        long programadas = appointmentRepository.countByStatus(AppointmentStatus.SCHEDULED);
+        long confirmadas = appointmentRepository.countByStatus(AppointmentStatus.CONFIRMED);
+        long pendientes = appointmentRepository.countByStatus(AppointmentStatus.PENDING);
+        long canceladas = appointmentRepository.countByStatus(AppointmentStatus.CANCELLED);
+        long finalizadas = appointmentRepository.countByStatus(AppointmentStatus.COMPLETED);
+
         return DashboardMetricsDTO.builder()
                 .citasDelDia(citasHoy)
                 .citasHoy(citasHoyList)
                 .proximasCitas(proximas)
                 .totalClientes(totalClientes)
                 .totalMascotas(totalMascotas)
+                .programadas(programadas)
+                .confirmadas(confirmadas)
+                .pendientes(pendientes)
+                .canceladas(canceladas)
+                .finalizadas(finalizadas)
                 .ultimasCitas(ultimasCitas)
                 .build();
     }

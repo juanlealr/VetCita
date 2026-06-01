@@ -28,7 +28,7 @@ public class GlobalExceptionHandler {
         } else if (errorMessage != null && errorMessage.contains("identification")) {
             response.put("message", "Este documento de identidad ya está registrado.");
         } else {
-            response.put("message", "Ya existe un usuario registrado con estos datos.");
+            response.put("message", "Error de integridad de datos. Consulta los registros del servidor para más detalles.");
         }
         return new ResponseEntity<>(response, HttpStatus.CONFLICT);
     }

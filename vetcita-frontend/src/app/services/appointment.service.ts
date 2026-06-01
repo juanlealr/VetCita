@@ -42,6 +42,26 @@ export class AppointmentService {
     return this.http.put(`${this.baseUrl}/appointments/${appointmentId}/cancel`, {});
   }
 
+  confirmAppointment(appointmentId: number): Observable<any> {
+    return this.http.put(`${this.baseUrl}/appointments/${appointmentId}/confirm`, {});
+  }
+
+  getPendingAppointmentsForMonth(year: number, month: number): Observable<any[]> {
+    const params = new HttpParams()
+      .set('year', year.toString())
+      .set('month', month.toString());
+
+    return this.http.get<any[]>(`${this.baseUrl}/appointments/admin/pending-appointments/month`, { params });
+  }
+
+  getPendingAppointmentsByDate(date: string): Observable<any[]> {
+    return this.http.get<any[]>(`${this.baseUrl}/appointments/admin/pending-appointments/date/${date}`);
+  }
+
+  getAppointmentsByDate(date: string): Observable<any[]> {
+    return this.http.get<any[]>(`${this.baseUrl}/appointments/admin/appointments/date/${date}`);
+  }
+
   getVetAppointments(vetId: number): Observable<any[]> {
     return this.http.get<any[]>(`${this.baseUrl}/appointments/vet/${vetId}`);
   }

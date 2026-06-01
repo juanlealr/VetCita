@@ -20,6 +20,11 @@ export interface DashboardMetrics {
   proximasCitas: number;
   totalClientes: number;
   totalMascotas: number;
+  programadas: number;
+  confirmadas: number;
+  pendientes: number;
+  canceladas: number;
+  finalizadas: number;
   citasHoy: AppointmentResponseDTO[];
   ultimasCitas: AppointmentResponseDTO[];
 }

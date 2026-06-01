@@ -195,7 +195,9 @@ export class VetDetailComponent implements OnInit {
     const statuses: Record<string, string> = {
       'SCHEDULED': 'Programada',
       'COMPLETED': 'Completada',
-      'CANCELLED': 'Cancelada'
+      'CANCELLED': 'Cancelada',
+      'IN_PROGRESS': 'En curso',
+      'MISSED': 'Perdida'
     };
     return statuses[status] || status;
   }

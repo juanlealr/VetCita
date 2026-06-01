@@ -11,6 +11,11 @@ public class DashboardMetricsDTO {
     private long proximasCitas;
     private long totalClientes;
     private long totalMascotas;
+    private long programadas;
+    private long confirmadas;
+    private long pendientes;
+    private long canceladas;
+    private long finalizadas;
     private List<AppointmentResponseDTO> citasHoy;
     private List<AppointmentResponseDTO> ultimasCitas;
 }

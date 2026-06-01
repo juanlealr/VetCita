@@ -15,6 +15,12 @@ public class AppointmentUpdateDTO {
     @FutureOrPresent(message = "La fecha de la cita no puede estar en el pasado")
     private LocalDate date;
 
+    @NotNull(message = "El servicio es obligatorio")
+    private Long serviceId;
+
+    @NotNull(message = "El veterinario es obligatorio")
+    private Long vetId;
+
     @NotNull(message = "La hora es obligatoria")
     private LocalTime time;
 }

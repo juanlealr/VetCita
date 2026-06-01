@@ -62,9 +62,36 @@ public class AppointmentController {
         return ResponseEntity.ok().build();
     }
 
+    @PutMapping("/{id}/confirm")
+    public ResponseEntity<Void> confirmAppointment(
+            @PathVariable Long id,
+            @RequestHeader("Authorization") String token) {
+        appointmentService.confirmAppointment(id, token);
+        return ResponseEntity.ok().build();
+    }
+
     @GetMapping("/vet/{vetId}")
     public ResponseEntity<List<AppointmentResponseDTO>> getVetAppointments(@PathVariable Long vetId) {
         return ResponseEntity.ok(appointmentService.getAppointmentsByVet(vetId));
+    }
+
+    @GetMapping("/admin/pending-appointments/month")
+    public ResponseEntity<List<AppointmentResponseDTO>> getPendingAppointmentsForMonth(
+            @RequestParam int year,
+            @RequestParam int month) {
+        return ResponseEntity.ok(appointmentService.getPendingAppointmentsForMonth(year, month));
+    }
+
+    @GetMapping("/admin/pending-appointments/date/{date}")
+    public ResponseEntity<List<AppointmentResponseDTO>> getPendingAppointmentsByDate(
+            @PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+        return ResponseEntity.ok(appointmentService.getPendingAppointmentsByDate(date));
+    }
+
+    @GetMapping("/admin/appointments/date/{date}")
+    public ResponseEntity<List<AppointmentResponseDTO>> getAppointmentsByDate(
+            @PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+        return ResponseEntity.ok(appointmentService.getAppointmentsByDate(date));
     }
 
     @GetMapping("/admin/dashboard-metrics")

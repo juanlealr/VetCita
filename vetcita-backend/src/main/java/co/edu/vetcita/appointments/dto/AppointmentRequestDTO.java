@@ -18,6 +18,8 @@ public class AppointmentRequestDTO {
     @NotNull(message = "El ID del servicio es obligatorio")
     private Long serviceId;
 
+    private Long clientId;
+
     @NotNull(message = "La fecha es obligatoria")
     @FutureOrPresent(message = "La fecha de la cita no puede estar en el pasado")
     private LocalDate date;

@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AuthService } from '../../services/auth.service';
 import { UserService, UserProfile, UpdateUserProfileRequest } from '../../services/user.service';
+import Swal from 'sweetalert2';
 
 @Component({
   selector: 'app-profile',
@@ -488,51 +489,83 @@ export class ProfileComponent implements OnInit {
   }
 
   onDeactivateAccount(): void {
-    const confirmed = window.confirm('¿Estás seguro de que quieres desactivar tu cuenta?');
-    if (!confirmed) {
-      return;
-    }
-
-    this.accountLoading = true;
-    this.accountSuccessMessage = '';
-    this.accountErrorMessage = '';
-
-    this.userService.deactivateCurrentUser().subscribe({
-      next: (message: string) => {
-        this.accountLoading = false;
-        const successMessage = message || 'Cuenta desactivada correctamente.';
-        window.alert(successMessage);
-        this.authService.logout();
-        this.router.navigate(['/login']);
-      },
-      error: (error) => {
-        this.accountLoading = false;
-        this.accountErrorMessage = this.getErrorMessage(error, 'No se pudo desactivar la cuenta. Intenta nuevamente.');
+    Swal.fire({
+      title: 'Desactivar cuenta',
+      text: '¿Estás seguro de que quieres desactivar tu cuenta?',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Sí, desactivar',
+      cancelButtonText: 'No, cancelar',
+      confirmButtonColor: '#dc2626',
+      cancelButtonColor: '#6b7280'
+    }).then((result) => {
+      if (!result.isConfirmed) {
+        return;
       }
+
+      this.accountLoading = true;
+      this.accountSuccessMessage = '';
+      this.accountErrorMessage = '';
+
+      this.userService.deactivateCurrentUser().subscribe({
+        next: (message: string) => {
+          this.accountLoading = false;
+          const successMessage = message || 'Cuenta desactivada correctamente.';
+          Swal.fire({
+            icon: 'success',
+            title: '¡Cuenta desactivada!',
+            text: successMessage,
+            confirmButtonColor: '#0e7490'
+          }).then(() => {
+            this.authService.logout();
+            this.router.navigate(['/login']);
+          });
+        },
+        error: (error) => {
+          this.accountLoading = false;
+          this.accountErrorMessage = this.getErrorMessage(error, 'No se pudo desactivar la cuenta. Intenta nuevamente.');
+        }
+      });
     });
   }
 
   onDeleteAccount(): void {
-    const confirmed = window.confirm('¿Deseas eliminar tu cuenta permanentemente? Esta acción no se puede deshacer.');
-    if (!confirmed) {
-      return;
-    }
-
-    this.accountLoading = true;
-    this.accountSuccessMessage = '';
-    this.accountErrorMessage = '';
-
-    this.userService.deleteCurrentUser().subscribe({
-      next: (message: string) => {
-        this.accountLoading = false;
-        window.alert(message || 'Cuenta eliminada correctamente.');
-        this.authService.logout();
-        this.router.navigate(['/login']);
-      },
-      error: (error) => {
-        this.accountLoading = false;
-        this.accountErrorMessage = this.getErrorMessage(error, 'No se pudo eliminar la cuenta. Intenta nuevamente.');
+    Swal.fire({
+      title: 'Eliminar cuenta',
+      text: '¿Deseas eliminar tu cuenta permanentemente? Esta acción no se puede deshacer.',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Sí, eliminar',
+      cancelButtonText: 'No, cancelar',
+      confirmButtonColor: '#dc2626',
+      cancelButtonColor: '#6b7280'
+    }).then((result) => {
+      if (!result.isConfirmed) {
+        return;
       }
+
+      this.accountLoading = true;
+      this.accountSuccessMessage = '';
+      this.accountErrorMessage = '';
+
+      this.userService.deleteCurrentUser().subscribe({
+        next: (message: string) => {
+          this.accountLoading = false;
+          Swal.fire({
+            icon: 'success',
+            title: '¡Cuenta eliminada!',
+            text: message || 'Cuenta eliminada correctamente.',
+            confirmButtonColor: '#0e7490'
+          }).then(() => {
+            this.authService.logout();
+            this.router.navigate(['/login']);
+          });
+        },
+        error: (error) => {
+          this.accountLoading = false;
+          this.accountErrorMessage = this.getErrorMessage(error, 'No se pudo eliminar la cuenta. Intenta nuevamente.');
+        }
+      });
     });
   }
 

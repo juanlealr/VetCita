@@ -53,4 +53,17 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
         long countUpcomingAppointments();
 
         List<Appointment> findTop5ByStatusNotOrderByAppointmentDateDescAppointmentTimeDesc(AppointmentStatus status);
+
+        List<Appointment> findByAppointmentDateBetweenAndStatusOrderByAppointmentTimeAsc(
+                LocalDate startDate,
+                LocalDate endDate,
+                AppointmentStatus status
+        );
+
+        List<Appointment> findByAppointmentDateAndStatusOrderByAppointmentTimeAsc(
+                LocalDate date,
+                AppointmentStatus status
+        );
+
+        long countByStatus(AppointmentStatus status);
 }
