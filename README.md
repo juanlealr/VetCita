@@ -27,9 +27,9 @@ Este proyecto está construido bajo una arquitectura de **Monolito Modular** par
 
 El backend está dividido en los siguientes dominios de negocio:
 1. `users`: Gestión de usuarios, roles y autenticación (Registro y Login).
-2. `pets`: Registro y gestión de mascotas/pacientes *(Próximamente)*.
-3. `appointments`: Agenda y gestión de citas veterinarias *(Próximamente)*.
-4. `clinical`: Historial médico y diagnósticos *(Próximamente)*.
+2. `pets`: Registro y gestión de mascotas/pacientes.
+3. `appointments`: Agenda y gestión de citas veterinarias.
+4. `medical-services`: Historial médico y diagnósticos.
 
 ## 🛠️ Configuración y Ejecución Local
 
