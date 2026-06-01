@@ -7,7 +7,7 @@ import { MedicalRecordModalComponent } from './medical-record-modal.component';
 import { Subscription } from 'rxjs';
 import Swal from 'sweetalert2';
 import { Router } from '@angular/router';
-  
+
 @Component({
   selector: 'app-vet-appointments',
   standalone: true,
@@ -15,8 +15,8 @@ import { Router } from '@angular/router';
   template: `
     <div>
       <div class="mb-6">
-        <h1 class="text-2xl font-bold text-slate-800">Mis citas</h1>
-        <p class="text-sm text-slate-500 mt-1">Gestiona las consultas de tus pacientes</p>
+        <h1 class="text-2xl font-bold text-slate-800">Mis citas de hoy</h1>
+        <p class="text-sm text-slate-500 mt-1">{{ todayDate | date:'EEEE, d MMMM yyyy' }}</p>
       </div>
 
       @if (loading) {
@@ -24,35 +24,34 @@ import { Router } from '@angular/router';
           <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-sky-600"></div>
           <span class="ml-3 text-slate-500">Cargando citas...</span>
         </div>
-      } @else if (appointments.length === 0) {
+      } @else if (todayAppointments.length === 0) {
         <div class="text-center py-12 bg-white rounded-xl border border-slate-200">
           <div class="text-4xl mb-3">📋</div>
-          <p class="text-slate-500">No tienes citas programadas</p>
+          <p class="text-slate-500">No tienes citas programadas para hoy</p>
         </div>
       } @else {
         <div class="space-y-4">
-          @for (appt of sortedAppointments; track appt.id) {
+          @for (appt of todayAppointments; track appt.id) {
             <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden hover:shadow-md transition">
               <!-- Cabecera -->
               <div class="px-5 py-3 bg-slate-50 border-b border-slate-100 flex flex-wrap justify-between items-center gap-2">
                 <div class="flex items-center gap-3">
                   <div class="flex items-center gap-2">
-                    <span class="text-slate-400 text-sm">📅</span>
-                    <span class="font-medium text-slate-700">{{ appt.date }}</span>
-                    <span class="text-slate-300">|</span>
-                    <span class="font-medium text-slate-700">🕒 {{ appt.time }}</span>
+                    <span class="text-slate-400 text-sm">🕒</span>
+                    <span class="font-medium text-slate-700">{{ appt.time }}</span>
                   </div>
                   <span class="px-2 py-0.5 rounded-full text-xs font-medium" [ngClass]="getStatusBadgeClass(appt.status)">
                     {{ getStatusText(appt.status) }}
                   </span>
                 </div>
 
-                @if (appt.status === 'SCHEDULED') {
+                <!-- Botón iniciar consulta (solo si está CONFIRMED) -->
+                @if (appt.status === 'CONFIRMED') {
                   <button (click)="startAppointment(appt.id, appt)" 
                           [disabled]="!canStartAppointment(appt)"
                           [class.opacity-50]="!canStartAppointment(appt)"
-                          class="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 text-emerald-700 text-sm rounded-lg hover:bg-emerald-100 transition"
-                          [class.cursor-not-allowed]="!canStartAppointment(appt)">
+                          [class.cursor-not-allowed]="!canStartAppointment(appt)"
+                          class="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 text-emerald-700 text-sm rounded-lg hover:bg-emerald-100 transition">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -61,13 +60,24 @@ import { Router } from '@angular/router';
                   </button>
                 }
 
+                <!-- Botones para finalizar cita (solo si está IN_PROGRESS y tiene historial) -->
                 @if (appt.status === 'IN_PROGRESS' && hasMedicalRecord(appt)) {
-                  <select (change)="finalizeAppointment(appt.id, $event)" 
-                          class="text-sm border border-slate-300 rounded-lg px-2 py-1 bg-white">
-                    <option value="" disabled selected>Finalizar cita</option>
-                    <option value="COMPLETED">✅ Finalizada</option>
-                    <option value="MISSED">❌ No asistió</option>
-                  </select>
+                  <div class="flex gap-2">
+                    <button (click)="finalizeAppointment(appt.id, 'COMPLETED')"
+                            class="flex items-center gap-1.5 px-3 py-1.5 bg-green-50 text-green-700 text-sm rounded-lg hover:bg-green-100 transition">
+                      <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                      </svg>
+                      Finalizada
+                    </button>
+                    <button (click)="finalizeAppointment(appt.id, 'MISSED')"
+                            class="flex items-center gap-1.5 px-3 py-1.5 bg-red-50 text-red-700 text-sm rounded-lg hover:bg-red-100 transition">
+                      <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                      </svg>
+                      No asistió
+                    </button>
+                  </div>
                 }
               </div>
 
@@ -134,9 +144,11 @@ import { Router } from '@angular/router';
 })
 export class VetAppointmentsComponent implements OnInit, OnDestroy {
   appointments: any[] = [];
+  todayAppointments: any[] = [];
   loading = true;
   showModal = false;
   selectedAppointmentId: number | null = null;
+  todayDate: Date = new Date();
   private modalSubscription!: Subscription;
   private medicalRecordExistsMap: Map<number, boolean> = new Map();
 
@@ -161,60 +173,43 @@ export class VetAppointmentsComponent implements OnInit, OnDestroy {
     }
   }
 
-  get sortedAppointments(): any[] {
-    const active = this.appointments.filter(appt => {
-      return appt.status === 'SCHEDULED' || appt.status === 'IN_PROGRESS';
+  filterTodayAppointments(): void {
+    const today = new Date();
+    const todayStr = today.toISOString().split('T')[0];
+    
+    this.todayAppointments = this.appointments.filter(appt => {
+      return appt.date === todayStr;
     });
     
-    const completed = this.appointments.filter(appt => {
-      return appt.status === 'COMPLETED' || appt.status === 'MISSED' || appt.status === 'CANCELLED';
+    // Ordenar por hora
+    this.todayAppointments.sort((a, b) => {
+      return a.time.localeCompare(b.time);
     });
-    
-    active.sort((a, b) => {
-      const dateA = `${a.date}T${a.time}`;
-      const dateB = `${b.date}T${b.time}`;
-      return dateA.localeCompare(dateB);
-    });
-    
-    completed.sort((a, b) => {
-      const dateA = `${a.date}T${a.time}`;
-      const dateB = `${b.date}T${b.time}`;
-      return dateB.localeCompare(dateA);
-    });
-    
-    return [...active, ...completed];
   }
 
-  // Verificar si hay una cita en curso
   hasAppointmentInProgress(): boolean {
-    return this.appointments.some(appt => appt.status === 'IN_PROGRESS');
+    return this.todayAppointments.some(appt => appt.status === 'IN_PROGRESS');
   }
 
-  // Verificar si hay citas anteriores sin iniciar
   hasEarlierAppointmentsNotStarted(currentAppt: any): boolean {
-    const currentDateTime = `${currentAppt.date}T${currentAppt.time}`;
+    const currentTime = currentAppt.time;
     
-    return this.appointments.some(appt => {
-      const apptDateTime = `${appt.date}T${appt.time}`;
-      return appt.status === 'SCHEDULED' && 
-             apptDateTime < currentDateTime && 
+    return this.todayAppointments.some(appt => {
+      return appt.status === 'CONFIRMED' && 
+             appt.time < currentTime && 
              appt.id !== currentAppt.id;
     });
   }
 
-  // Verificar si se puede iniciar la cita
   canStartAppointment(appt: any): boolean {
-    // No se puede iniciar si ya está en curso o finalizada
-    if (appt.status !== 'SCHEDULED') {
+    if (appt.status !== 'CONFIRMED') {
       return false;
     }
     
-    // No se puede iniciar si hay otra cita en curso
     if (this.hasAppointmentInProgress()) {
       return false;
     }
     
-    // No se puede iniciar si hay citas anteriores programadas que no se han iniciado
     if (this.hasEarlierAppointmentsNotStarted(appt)) {
       return false;
     }
@@ -227,6 +222,7 @@ export class VetAppointmentsComponent implements OnInit, OnDestroy {
       next: (data) => {
         this.appointments = data;
         this.loadMedicalRecordStatus();
+        this.filterTodayAppointments();
         this.loading = false;
       },
       error: () => {
@@ -264,13 +260,22 @@ export class VetAppointmentsComponent implements OnInit, OnDestroy {
   }
 
   startAppointment(appointmentId: number, appointment: any): void {
-    // Validar si se puede iniciar
+    if (appointment.status !== 'CONFIRMED') {
+      Swal.fire({
+        title: 'No se puede iniciar',
+        text: 'Esta cita no está confirmada. Solo puedes iniciar citas en estado "Confirmada".',
+        icon: 'warning',
+        confirmButtonText: 'Entendido'
+      });
+      return;
+    }
+
     if (!this.canStartAppointment(appointment)) {
       let errorMessage = '';
       if (this.hasAppointmentInProgress()) {
         errorMessage = 'No puedes iniciar una nueva cita porque ya tienes una consulta en curso. Finaliza la cita actual primero.';
       } else if (this.hasEarlierAppointmentsNotStarted(appointment)) {
-        errorMessage = 'No puedes iniciar esta cita porque hay citas programadas para una hora anterior que aún no han sido atendidas. Debes atenderlas en orden.';
+        errorMessage = 'No puedes iniciar esta cita porque hay citas confirmadas para una hora anterior que aún no han sido atendidas. Debes atenderlas en orden.';
       }
       
       Swal.fire({
@@ -304,10 +309,7 @@ export class VetAppointmentsComponent implements OnInit, OnDestroy {
     });
   }
 
-  finalizeAppointment(appointmentId: number, event: Event): void {
-    const select = event.target as HTMLSelectElement;
-    const newStatus = select.value;
-
+  finalizeAppointment(appointmentId: number, newStatus: string): void {
     const statusText = newStatus === 'COMPLETED' ? 'Finalizada' : 'No asistió';
     const statusIcon = newStatus === 'COMPLETED' ? '✅' : '❌';
 
@@ -330,8 +332,6 @@ export class VetAppointmentsComponent implements OnInit, OnDestroy {
             this.loadAppointments();
           }
         });
-      } else {
-        this.loadAppointments();
       }
     });
   }
@@ -355,6 +355,8 @@ export class VetAppointmentsComponent implements OnInit, OnDestroy {
   getStatusText(status: string): string {
     const statusMap: Record<string, string> = {
       'SCHEDULED': 'Programada',
+      'PENDING': 'Pendiente',
+      'CONFIRMED': 'Confirmada',
       'IN_PROGRESS': 'En consulta',
       'COMPLETED': 'Finalizada',
       'MISSED': 'No asistió',
@@ -366,8 +368,10 @@ export class VetAppointmentsComponent implements OnInit, OnDestroy {
   getStatusBadgeClass(status: string): string {
     const classMap: Record<string, string> = {
       'SCHEDULED': 'bg-blue-100 text-blue-700',
-      'IN_PROGRESS': 'bg-yellow-100 text-yellow-700',
-      'COMPLETED': 'bg-green-100 text-green-700',
+      'PENDING': 'bg-yellow-100 text-yellow-700',
+      'CONFIRMED': 'bg-green-100 text-green-700',
+      'IN_PROGRESS': 'bg-purple-100 text-purple-700',
+      'COMPLETED': 'bg-emerald-100 text-emerald-700',
       'MISSED': 'bg-red-100 text-red-700',
       'CANCELLED': 'bg-gray-100 text-gray-700'
     };

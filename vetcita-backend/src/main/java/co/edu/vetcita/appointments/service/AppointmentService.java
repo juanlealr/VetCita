@@ -261,7 +261,7 @@ public class AppointmentService {
                     AppointmentStatus.SCHEDULED, today, currentTime);
                 
                 for (Appointment appt : appointments) {
-                    // Si la hora actual es igual o posterior a la hora de la cita
+                        // Si la hora actual es igual o posterior a la hora de la cita
                     if (!appt.getAppointmentTime().isAfter(currentTime)) {
                         appt.setStatus(AppointmentStatus.IN_PROGRESS);
                     }
