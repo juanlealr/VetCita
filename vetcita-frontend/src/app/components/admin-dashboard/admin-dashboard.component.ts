@@ -26,9 +26,6 @@ interface CalendarDay {
           <h1 class="text-2xl font-bold text-slate-800">Vet Cita Dashboard</h1>
           <p class="text-slate-500 text-sm">Resumen operativo de hoy</p>
         </div>
-        <button class="z-10 bg-emerald-500 hover:bg-emerald-600 text-white px-6 py-2 rounded-full font-bold shadow-md transition flex items-center gap-2 cursor-pointer">
-          <span>+</span> Añadir cita
-        </button>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4" *ngIf="metrics">
