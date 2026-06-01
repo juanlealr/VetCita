@@ -3,9 +3,17 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
 export interface Vet {
-  id?: number; name: string; specialty: string; phone: string; email: string;
-  identificationType: string; identificationNumber: string; active: boolean;
-  createdAt?: string; serviceIds?: number[]; password?: string;
+  identificationType: string;
+  identificationNumber: string;
+  id?: number;
+  name: string;
+  specialty: string;
+  phone: string;
+  email: string;
+  isActive: boolean;
+  createdAt?: string;
+  serviceIds?: number[];
+  password?: string;
 }
 
 @Injectable({ providedIn: 'root' })
