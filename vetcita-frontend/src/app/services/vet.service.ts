@@ -16,33 +16,13 @@ export interface Vet {
   password?: string;
 }
 
-@Injectable({
-  providedIn: 'root'
-})
+@Injectable({ providedIn: 'root' })
 export class VetService {
-
-    private API_URL = 'http://localhost:8080/api/vets';
-
-    constructor(private http: HttpClient) {}
-
-    getAllVets(): Observable<Vet[]> {
-        return this.http.get<Vet[]>(this.API_URL);
-    }
-
-    toggleVetStatus(id: number): Observable<Vet> {
-        return this.http.patch<Vet>(`${this.API_URL}/${id}/toggle-status`, {});
-    }
-
-    getVetById(id: number): Observable<Vet> {
-        return this.http.get<Vet>(`${this.API_URL}/${id}`);
-    }
-
-    createVet(vet: any): Observable<Vet> {
-        return this.http.post<Vet>(this.API_URL, vet);
-    }
-
-    updateVet(id: number, vet: any): Observable<Vet> {
-        return this.http.put<Vet>(`${this.API_URL}/${id}`, vet);
-    }
-
+  private API_URL = 'http://localhost:8080/api/vets';
+  constructor(private http: HttpClient) {}
+  getAllVets(): Observable<Vet[]> { return this.http.get<Vet[]>(this.API_URL); }
+  getVetById(id: number): Observable<Vet> { return this.http.get<Vet>(`${this.API_URL}/${id}`); }
+  createVet(vet: any): Observable<Vet> { return this.http.post<Vet>(this.API_URL, vet); }
+  updateVet(id: number, vet: any): Observable<Vet> { return this.http.put<Vet>(`${this.API_URL}/${id}`, vet); }
+  toggleVetStatus(id: number): Observable<Vet> { return this.http.patch<Vet>(`${this.API_URL}/${id}/toggle-status`, {}); }
 }
