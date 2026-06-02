@@ -25,6 +25,7 @@ public class PasswordResetToken {
     @Column(nullable = false)
     private LocalDateTime expiryDate;
 
+    @lombok.Builder.Default
     private boolean used = false;
 
     public boolean isExpired() {

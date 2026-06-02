@@ -17,4 +17,10 @@ public class AppointmentUpdateDTO {
 
     @NotNull(message = "La hora es obligatoria")
     private LocalTime time;
+
+    @NotNull(message = "El ID del veterinario es obligatorio")
+    private Long vetId;
+
+    @NotNull(message = "El ID del servicio es obligatorio")
+    private Long serviceId;
 }

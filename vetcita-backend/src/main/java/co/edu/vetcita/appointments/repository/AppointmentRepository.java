@@ -54,5 +54,15 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
         @Query("SELECT COUNT(a) FROM Appointment a WHERE a.appointmentDate > CURRENT_DATE AND a.status <> 'CANCELLED'")
         long countUpcomingAppointments();
 
+        List<Appointment> findByAppointmentDateAfterAndStatusNotOrderByAppointmentDateAscAppointmentTimeAsc(LocalDate date, AppointmentStatus status);
+
         List<Appointment> findTop5ByStatusNotOrderByAppointmentDateDescAppointmentTimeDesc(AppointmentStatus status);
+
+        List<Appointment> findByAppointmentDateAndStatusNot(LocalDate date, AppointmentStatus status);
+
+        List<Appointment> findByAppointmentDateBetweenAndStatusOrderByAppointmentTimeAsc(LocalDate start, LocalDate end, AppointmentStatus status);
+
+        List<Appointment> findByAppointmentDateAndStatusOrderByAppointmentTimeAsc(LocalDate date, AppointmentStatus status);
+
+        long countByStatus(AppointmentStatus status);
 }

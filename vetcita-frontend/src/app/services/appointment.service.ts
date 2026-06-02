@@ -1,67 +1,82 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
-export interface Service {
-  id: number;
-  name: string;
-  description?: string;
-  price?: number;
-  estimatedDurationMinutes?: number;
-}
-
-export interface Vet {
-  id: number;
-  name: string;
-  specialty: string;
-}
-
-@Injectable({ providedIn: 'root' })
+@Injectable({
+  providedIn: 'root'
+})
 export class AppointmentService {
-  private API_URL = 'http://localhost:8080/api/appointments';
-  private SERVICES_URL = 'http://localhost:8080/api/services';
-  private VETS_URL = 'http://localhost:8080/api/vets';
+  private baseUrl = 'http://localhost:8080/api';
 
   constructor(private http: HttpClient) {}
 
-  // ========== CITAS ==========
-  createAppointment(data: any): Observable<any> {
-    return this.http.post(`${this.API_URL}`, data);
-  }
-
-  getMyAppointments(): Observable<any[]> {
-    return this.http.get<any[]>(`${this.API_URL}/my-appointments`);
-  }
-
-  getVetAppointments(vetId: number): Observable<any[]> {
-    return this.http.get<any[]>(`${this.API_URL}/vet/${vetId}`);
-  }
-
-  getAvailableTimes(vetId: number, date: string, excludeAppointmentId?: number): Observable<string[]> {
-    let url = `${this.API_URL}/available-times?vetId=${vetId}&date=${date}`;
-    if (excludeAppointmentId) url += `&excludeAppointmentId=${excludeAppointmentId}`;
-    return this.http.get<string[]>(url);
+  createAppointment(appointmentData: any): Observable<any> {
+    return this.http.post(`${this.baseUrl}/appointments`, appointmentData);
   }
 
   updateAppointment(id: number, data: any): Observable<any> {
-    return this.http.put(`${this.API_URL}/${id}`, data);
+    return this.http.put(`${this.baseUrl}/appointments/${id}`, data);
   }
 
-  cancelAppointment(id: number): Observable<any> {
-    return this.http.put(`${this.API_URL}/${id}/cancel`, {});
+  getServices(): Observable<any[]> {
+    return this.http.get<any[]>(`${this.baseUrl}/services`);
+  }
+
+  getVetsByService(serviceId: number): Observable<any[]> {
+    return this.http.get<any[]>(`${this.baseUrl}/vets/service/${serviceId}`);
+  }
+
+  getAvailableTimes(vetId: number, date: string): Observable<string[]> {
+    const params = new HttpParams()
+      .set('vetId', vetId.toString())
+      .set('date', date);
+
+    return this.http.get<string[]>(`${this.baseUrl}/appointments/available-times`, { params });
+  }
+
+  getMyAppointments(): Observable<any[]> {
+    return this.http.get<any[]>(`${this.baseUrl}/appointments/my-appointments`);
+  }
+
+  cancelAppointment(appointmentId: number): Observable<any> {
+    return this.http.put(`${this.baseUrl}/appointments/${appointmentId}/cancel`, {});
+  }
+
+  confirmAppointment(appointmentId: number): Observable<any> {
+    return this.http.put(`${this.baseUrl}/appointments/${appointmentId}/confirm`, {});
+  }
+
+  startAppointment(appointmentId: number): Observable<any> {
+    return this.http.put(`${this.baseUrl}/appointments/${appointmentId}/in-progress`, {});
+  }
+
+  missAppointment(appointmentId: number): Observable<any> {
+    return this.http.put(`${this.baseUrl}/appointments/${appointmentId}/missed`, {});
   }
 
   updateAppointmentStatus(id: number, status: string): Observable<any> {
-    return this.http.patch(`${this.API_URL}/${id}/status`, { status });
+    // Convenience wrapper: delegate to updateAppointment with minimal payload
+    return this.updateAppointment(id, { status });
   }
 
-  // ========== SERVICIOS ==========
-  getServices(): Observable<Service[]> {
-    return this.http.get<Service[]>(this.SERVICES_URL);
+  getPendingAppointmentsForMonth(year: number, month: number): Observable<any[]> {
+    const params = new HttpParams()
+      .set('year', year.toString())
+      .set('month', month.toString());
+
+    return this.http.get<any[]>(`${this.baseUrl}/appointments/admin/pending-appointments/month`, { params });
   }
 
-  // ========== VETERINARIOS ==========
-  getVetsByService(serviceId: number): Observable<Vet[]> {
-    return this.http.get<Vet[]>(`${this.VETS_URL}/service/${serviceId}`);
+  getPendingAppointmentsByDate(date: string): Observable<any[]> {
+    return this.http.get<any[]>(`${this.baseUrl}/appointments/admin/pending-appointments/date/${date}`);
   }
+
+  getAppointmentsByDate(date: string): Observable<any[]> {
+    return this.http.get<any[]>(`${this.baseUrl}/appointments/admin/appointments/date/${date}`);
+  }
+
+  getVetAppointments(vetId: number): Observable<any[]> {
+    return this.http.get<any[]>(`${this.baseUrl}/appointments/vet/${vetId}`);
+  }
+  
 }

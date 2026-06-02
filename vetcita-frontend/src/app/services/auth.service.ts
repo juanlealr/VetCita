@@ -131,52 +131,56 @@ export class AuthService {
     this.currentUserSubject.next(newUser);
   }
 
-  // ================================
-  // OBTENER ROL Y USER ID DESDE TOKEN
-  // ================================
-  getUserRole(): string | null {
+  private decodeTokenPayload(): any | null {
     const token = this.getToken();
     if (!token) return null;
+
+    const parts = token.split('.');
+    if (parts.length < 2) return null;
+
     try {
-      const payload = token.split('.')[1];
-      const decodedPayload = JSON.parse(atob(payload));
-      return decodedPayload.role || null;
+      let payload = parts[1];
+      payload = payload.replace(/-/g, '+').replace(/_/g, '/');
+      while (payload.length % 4 !== 0) {
+        payload += '=';
+      }
+      return JSON.parse(atob(payload));
     } catch (e) {
       console.error('Error decodificando token', e);
       return null;
     }
   }
 
+  // ================================
+  // OBTENER ROL Y USER ID DESDE TOKEN
+  // ================================
+  getUserRole(): string | null {
+    const decodedPayload = this.decodeTokenPayload();
+    if (!decodedPayload) return null;
+
+    const role = decodedPayload.role || decodedPayload.roles?.[0];
+    return typeof role === 'string' ? role : null;
+  }
+
   getUserId(): number | null {
-    const token = this.getToken();
-    if (!token) return null;
-    try {
-      const payload = token.split('.')[1];
-      const decodedPayload = JSON.parse(atob(payload));
-      return decodedPayload.userId || null;
-    } catch (e) {
-      console.error('Error obteniendo el ID del usuario', e);
-      return null;
-    }
+    const decodedPayload = this.decodeTokenPayload();
+    if (!decodedPayload) return null;
+    return typeof decodedPayload.userId === 'number' ? decodedPayload.userId : null;
   }
 
   // ================================
   // ESTADO DE AUTENTICACIÓN
   // ================================
   isAuthenticated(): boolean {
-    const token = this.getToken();
-    if (!token) return false;
-    try {
-      const payload = token.split('.')[1];
-      const decoded = JSON.parse(atob(payload));
-      if (decoded.exp) {
-        const expDate = new Date(decoded.exp * 1000);
-        return expDate > new Date();
-      }
-      return true;
-    } catch {
-      return false;
+    const decoded = this.decodeTokenPayload();
+    if (!decoded) return false;
+
+    if (decoded.exp) {
+      const expDate = new Date(Number(decoded.exp) * 1000);
+      return expDate > new Date();
     }
+
+    return true;
   }
 
   logout(): void {

@@ -8,15 +8,18 @@ export const publicGuard: CanActivateFn = (route, state) => {
 
   if (authService.isAuthenticated()) {
     const role = authService.getUserRole();
+    const normalizedRole = role?.replace(/^ROLE_/, '') ?? '';
 
-    if (role === 'ROLE_CLIENT' || role === 'CLIENT') {
+    if (normalizedRole === 'CLIENT') {
       router.navigate(['/client/citas']);
-    } else if (role === 'ROLE_ADMIN' || role === 'ADMIN') {
-      router.navigate(['/dashboard']);
-    } else if (role === 'ROLE_VET' || role === 'VET') {
-      router.navigate(['/vet/agenda']);
+    } else if (normalizedRole === 'ADMIN') {
+      router.navigate(['/admin/dashboard']);
+    } else if (normalizedRole === 'VET') {
+      router.navigate(['/vet/dashboard']);
+    } else if (normalizedRole === 'RECEPTIONIST') {
+      router.navigate(['/recepcionist/dashboard']);
     } else {
-      router.navigate(['/dashboard']);
+      router.navigate(['/']);
     }
     
     return false;

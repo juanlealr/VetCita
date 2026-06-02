@@ -5,7 +5,9 @@ import { Router, RouterModule } from '@angular/router';
 import Swal from 'sweetalert2';
 import { Subscription } from 'rxjs';
 import { PetService, Pet } from '../../services/pet.service';
-import { AppointmentService, Service, Vet } from '../../services/appointment.service';
+import { AppointmentService } from '../../services/appointment.service';
+import { Vet } from '../../services/vet.service';
+import { MedicalServiceData as Service } from '../../services/medical-service.service';
 
 @Component({
   selector: 'app-schedule-appointment',

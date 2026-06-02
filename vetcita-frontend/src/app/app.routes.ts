@@ -29,15 +29,19 @@ import { roleGuard } from './guards/role.guard';
 import { VetLayoutComponent } from './components/vet/vet-layout.component';
 import { VetAppointmentsComponent } from './components/vet/vet-appointments.component';
 import { PetMedicalHistoryComponent } from './components/vet/pet-medical-history.component';
+import { ReceptionistDashboardComponent } from './components/receptionist-dashboard/receptionist-dashboard.component';
 
 export const routes: Routes = [
   { path: '', component: HomeComponent },
+  { path: 'vet/agenda', redirectTo: 'vet/dashboard', pathMatch: 'full' },
+  { path: 'receptionist/dashboard', redirectTo: 'recepcionist/dashboard', pathMatch: 'full' },
 
   { path: 'login', component: LoginComponent, canActivate: [publicGuard] },
   { path: 'register', component: RegisterComponent, canActivate: [publicGuard] },
   { path: 'forgot-password', component: ForgotPasswordComponent, canActivate: [publicGuard] },
   { path: 'reset-password', component: ResetPasswordComponent, canActivate: [publicGuard] },
   { path: 'profile', component: ProfileComponent, canActivate: [authGuard] },
+  { path: 'recepcionist/dashboard', component: ReceptionistDashboardComponent, canActivate: [authGuard, roleGuard], data: { roles: ['RECEPTIONIST'] } },
 
   // ADMIN
   {

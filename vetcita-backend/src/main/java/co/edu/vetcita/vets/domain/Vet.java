@@ -49,6 +49,7 @@ public class Vet {
     @Column(name = "service_id")
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
+    @lombok.Builder.Default
     private Set<Long> serviceIds = new HashSet<>();
 
     @Transient

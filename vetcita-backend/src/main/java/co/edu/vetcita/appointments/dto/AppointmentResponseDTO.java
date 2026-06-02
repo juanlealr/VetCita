@@ -22,5 +22,7 @@ public class AppointmentResponseDTO {
     private String serviceName;
     private String vetName;
     private String clientName;
+    private String ownerName;
     private String clientPhone;
+    private String notes;
 }

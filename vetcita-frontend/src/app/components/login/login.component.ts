@@ -163,14 +163,16 @@ export class LoginComponent implements OnInit {
 
         const role = this.authService.getUserRole();
 
-        if (role === 'ROLE_CLIENT' || role === 'CLIENT') {
-           this.router.navigate(['/client/citas']);
-        } else if (role === 'ROLE_ADMIN' || role === 'ADMIN') {
-           this.router.navigate(['/admin/dashboard']);
-        } else if (role === 'ROLE_VET' || role === 'VET') {
-           this.router.navigate(['/vet/agenda']);
+        if (role?.includes('CLIENT')) {
+          this.router.navigate(['/client/citas']);
+        } else if (role?.includes('ADMIN')) {
+          this.router.navigate(['/admin/dashboard']);
+        } else if (role?.includes('VET')) {
+          this.router.navigate(['/vet/dashboard']);
+        } else if (role?.includes('RECEPTIONIST')) {
+          this.router.navigate(['/recepcionist/dashboard']);
         } else {
-           this.router.navigate(['/recepcionist/dashboard']);
+          this.router.navigate(['/']);
         }
       },
       error: (error) => {
