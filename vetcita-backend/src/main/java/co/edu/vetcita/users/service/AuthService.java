@@ -11,8 +11,7 @@ import co.edu.vetcita.users.dto.RegisterRequestDTO;
 import co.edu.vetcita.users.dto.ResetPasswordRequestDTO;
 import co.edu.vetcita.users.repository.PasswordResetTokenRepository;
 import co.edu.vetcita.users.repository.UserRepository;
-import co.edu.vetcita.vets.domain.Vet;
-import co.edu.vetcita.vets.repository.VetRepository;
+import co.edu.vetcita.vets.VetModuleApi;
 import lombok.RequiredArgsConstructor;
 
 import java.time.LocalDateTime;
@@ -33,7 +32,7 @@ public class AuthService {
     private final AuthenticationManager authenticationManager;
     private final PasswordResetTokenRepository tokenRepository;
     private final EmailService emailService;
-    private final VetRepository vetRepository;
+    private final VetModuleApi vetPublicService;
 
     public AuthResponseDTO register(RegisterRequestDTO request) {
         
@@ -77,9 +76,8 @@ public class AuthService {
         Long userIdClaim = user.getId();
         
         if (user.getRole() == Role.VET) {
-            Vet vet = vetRepository.findByEmail(request.getEmail())
+            userIdClaim = vetPublicService.findIdByEmail(request.getEmail())
                     .orElseThrow(() -> new RuntimeException("Veterinario no encontrado para el email: " + request.getEmail()));
-            userIdClaim = vet.getId();
         }
 
         Map<String, Object> extraClaims = Map.of(
@@ -103,7 +101,7 @@ public class AuthService {
         tokenRepository.findByUser(user)
             .ifPresent(existing -> tokenRepository.delete(existing));
         
-            String token = java.util.UUID.randomUUID().toString();
+        String token = java.util.UUID.randomUUID().toString();
         var resetToken = PasswordResetToken.builder()
                 .token(token)
                 .user(user)
@@ -115,7 +113,6 @@ public class AuthService {
         try {
             emailService.sendPasswordResetEmail(user.getEmail(), token);
         } catch (Exception e) {
-
             throw new RuntimeException("No se pudo enviar el correo de recuperación");
         }
         
