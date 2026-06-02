@@ -150,6 +150,56 @@ public class AppointmentService {
         }
     }
 
+    @Transactional
+    public void startAppointment(Long appointmentId, String token) {
+        String jwt = normalizeToken(token);
+        Long userId = jwtService.extractUserId(jwt);
+        String userRole = jwtService.extractRole(jwt);
+
+        Appointment appointment = appointmentRepository.findById(appointmentId)
+                .orElseThrow(() -> new RuntimeException("Cita no encontrada"));
+
+        if (!hasPermissionToModify(userId, userRole, appointment)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No tienes permiso para iniciar esta cita.");
+        }
+
+        try {
+            appointment.setStatus(AppointmentStatus.IN_PROGRESS);
+            appointmentRepository.save(appointment);
+        } catch (Exception e) {
+            System.err.println("Error iniciando cita ID: " + appointmentId);
+            System.err.println("Estado actual: " + appointment.getStatus());
+            System.err.println("Error detalles: " + e.getMessage());
+            e.printStackTrace();
+            throw e;
+        }
+    }
+
+    @Transactional
+    public void missAppointment(Long appointmentId, String token) {
+        String jwt = normalizeToken(token);
+        Long userId = jwtService.extractUserId(jwt);
+        String userRole = jwtService.extractRole(jwt);
+
+        Appointment appointment = appointmentRepository.findById(appointmentId)
+                .orElseThrow(() -> new RuntimeException("Cita no encontrada"));
+
+        if (!hasPermissionToModify(userId, userRole, appointment)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No tienes permiso para marcar esta cita como no asistida.");
+        }
+
+        try {
+            appointment.setStatus(AppointmentStatus.MISSED);
+            appointmentRepository.save(appointment);
+        } catch (Exception e) {
+            System.err.println("Error marcando cita como perdida ID: " + appointmentId);
+            System.err.println("Estado actual: " + appointment.getStatus());
+            System.err.println("Error detalles: " + e.getMessage());
+            e.printStackTrace();
+            throw e;
+        }
+    }
+
     private String normalizeToken(String token) {
         if (token == null || token.isBlank()) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authorization token inválido o ausente.");

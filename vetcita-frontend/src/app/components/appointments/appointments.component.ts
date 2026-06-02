@@ -223,7 +223,12 @@ export class AppointmentsComponent implements OnInit {
       .filter(appt => {
         const apptDateTime = new Date(`${appt.date}T${appt.time}`);
         if (currentTab === 'upcoming') {
-          return apptDateTime >= now && appt.status !== 'CANCELLED';
+          const today = new Date();
+          today.setHours(0, 0, 0, 0);
+          const tomorrow = new Date(today);
+          tomorrow.setDate(tomorrow.getDate() + 1);
+
+          return apptDateTime >= tomorrow && appt.status !== 'CANCELLED';
         }
         return true;
       })

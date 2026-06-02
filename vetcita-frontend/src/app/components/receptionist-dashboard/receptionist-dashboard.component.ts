@@ -242,7 +242,12 @@ import { PetService } from '../../services/pet.service';
           <section *ngIf="activeSection === 'dashboard'" id="dashboard">
 
 
-            <div class="grid grid-cols-12 gap-6">
+            <div *ngIf="isLoading" class="rounded-[1.75rem] bg-white p-8 shadow-md border border-slate-200 text-slate-500 text-center">
+              Cargando información...
+            </div>
+
+
+            <div *ngIf="!isLoading" class="grid grid-cols-12 gap-6">
 
 
               <div class="col-span-12 lg:col-span-8">
@@ -560,7 +565,13 @@ import { PetService } from '../../services/pet.service';
 
                     </div>
 
-
+                  <div class="mt-4 flex flex-wrap gap-3">
+                    <button type="button" (click)="markAsInProgress(cita)" class="inline-flex h-10 items-center justify-center rounded-full bg-emerald-50 px-4 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-100">
+                      Confirmar llegada
+                    </button>
+                    <button type="button" (click)="markAsMissed(cita)" class="inline-flex h-10 items-center justify-center rounded-full bg-rose-50 px-4 text-sm font-semibold text-rose-700 transition hover:bg-rose-100">
+                      Marcar inasistencia
+                    </button>
                   </div>
 
 
@@ -573,6 +584,7 @@ import { PetService } from '../../services/pet.service';
             </div>
 
 
+          </div>
           </section>
 
 
@@ -648,7 +660,7 @@ import { PetService } from '../../services/pet.service';
 
 
 
-            <div class="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <div class="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
 
 
               <span class="inline-flex items-center justify-between rounded-full bg-blue-50 px-4 py-3 text-sm font-semibold text-blue-800">
@@ -663,16 +675,7 @@ import { PetService } from '../../services/pet.service';
               </span>
 
 
-              <span class="inline-flex items-center justify-between rounded-full bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">
-
-
-                Confirmadas
-
-
-                <span class="rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-700">{{ getStatusCount('CONFIRMED') }}</span>
-
-
-              </span>
+              
 
 
               <span class="inline-flex items-center justify-between rounded-full bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-800">
@@ -771,7 +774,7 @@ import { PetService } from '../../services/pet.service';
                       <button type="button" (click)="openEditAppointmentModal(cita)" class="inline-flex h-10 items-center justify-center rounded-full bg-cyan-50 px-4 text-sm font-semibold text-cyan-700 transition hover:bg-cyan-100">✏</button>
 
 
-                      <button *ngIf="canConfirm(cita.status)" type="button" (click)="confirmAppointment(cita)" class="inline-flex h-10 items-center justify-center rounded-full bg-emerald-50 px-4 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-100">✔</button>
+                      
 
 
                       <button type="button" (click)="cancelAppointment(cita)" class="inline-flex h-10 items-center justify-center rounded-full bg-rose-50 px-4 text-sm font-semibold text-rose-700 transition hover:bg-rose-100">✖</button>
@@ -1029,7 +1032,10 @@ import { PetService } from '../../services/pet.service';
                 <div *ngIf="!selectedCalendarDate" class="rounded-3xl border border-slate-200 p-4 text-slate-500">Selecciona un día del calendario para ver las citas pendientes del día.</div>
 
 
-                <div *ngIf="selectedCalendarDate && selectedDayPendingAppointments.length === 0" class="rounded-3xl border border-slate-200 p-4 text-slate-500">No hay citas pendientes en este día.</div>
+                <div *ngIf="selectedCalendarDate && selectedDayLoading" class="rounded-3xl border border-slate-200 p-4 text-slate-500">Cargando citas pendientes...</div>
+
+
+                <div *ngIf="selectedCalendarDate && !selectedDayLoading && selectedDayPendingAppointments.length === 0" class="rounded-3xl border border-slate-200 p-4 text-slate-500">No hay citas pendientes en este día.</div>
 
 
                 <div *ngFor="let pending of selectedDayPendingAppointments" class="rounded-3xl border border-cyan-100 bg-cyan-50 p-4">
@@ -1420,6 +1426,9 @@ export class ReceptionistDashboardComponent implements OnInit {
 
 
   selectedDayPendingAppointments: any[] = [];
+
+
+  selectedDayLoading: boolean = false;
 
 
   pendingAppointmentsByDay: Record<number, any[]> = {};
@@ -1974,12 +1983,19 @@ export class ReceptionistDashboardComponent implements OnInit {
     if (localAppointments.length > 0) {
 
 
+      this.selectedDayLoading = false;
+
+
       return;
 
 
     }
 
 
+
+
+    this.selectedDayLoading = true;
+    this.cdr.detectChanges();
 
 
     console.log('loadPendingAppointmentsForSelectedDay: localAppointments', localAppointments);
@@ -1992,6 +2008,7 @@ export class ReceptionistDashboardComponent implements OnInit {
         if (appointments && appointments.length > 0) {
           console.log('getPendingAppointmentsByDate returned', appointments);
           this.selectedDayPendingAppointments = [...appointments];
+          this.selectedDayLoading = false;
           this.cdr.detectChanges();
         } else {
           // fallback: fetch all appointments for the date (non-cancelled)
@@ -2000,10 +2017,12 @@ export class ReceptionistDashboardComponent implements OnInit {
             next: (allAppointments) => {
               console.log('getAppointmentsByDate returned', allAppointments);
               this.selectedDayPendingAppointments = allAppointments.length ? [...allAppointments] : localAppointments;
+              this.selectedDayLoading = false;
               this.cdr.detectChanges();
             },
             error: () => {
               this.selectedDayPendingAppointments = localAppointments;
+              this.selectedDayLoading = false;
               this.cdr.detectChanges();
             }
           });
@@ -2017,6 +2036,8 @@ export class ReceptionistDashboardComponent implements OnInit {
 
 
         this.selectedDayPendingAppointments = localAppointments;
+        this.selectedDayLoading = false;
+        this.cdr.detectChanges();
 
 
       }
@@ -2865,7 +2886,19 @@ export class ReceptionistDashboardComponent implements OnInit {
   get upcomingCitas() {
 
 
-    return (this.metrics?.ultimasCitas ?? []).filter(cita => cita.status?.toUpperCase() !== 'MISSED');
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+
+    return (this.metrics?.ultimasCitas ?? []).filter(cita => {
+      if (cita.status?.toUpperCase() === 'MISSED') {
+        return false;
+      }
+      const citaDate = new Date(cita.date);
+      citaDate.setHours(0, 0, 0, 0);
+      return citaDate >= tomorrow;
+    });
 
 
   }
@@ -3120,12 +3153,132 @@ export class ReceptionistDashboardComponent implements OnInit {
 
 
         }
-
-
       });
     });
 
+  }
 
+  private updateAppointmentStatus(cita: any, status: string, title: string, text: string): void {
+    Swal.fire({
+      title,
+      text,
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonText: 'Sí, actualizar',
+      cancelButtonText: 'No, cancelar',
+      confirmButtonColor: '#0e7490',
+      cancelButtonColor: '#6b7280'
+    }).then((result) => {
+      if (!result.isConfirmed) {
+        return;
+      }
+
+      this.appointmentService.updateAppointment(cita.id, { status }).subscribe({
+        next: () => {
+          Swal.fire({
+            icon: 'success',
+            title: '¡Estado actualizado!',
+            text: `La cita ha pasado a estado ${this.getStatusLabel(status)}.`,
+            confirmButtonColor: '#0e7490'
+          });
+          this.refreshMetrics();
+        },
+        error: (err) => {
+          console.error(`Error actualizando estado de cita a ${status}:`, err);
+          Swal.fire({
+            icon: 'error',
+            title: 'Error',
+            text: this.extractErrorMessage(err, 'No se pudo actualizar el estado de la cita. Intenta de nuevo.'),
+            confirmButtonColor: '#0e7490'
+          });
+        }
+      });
+    });
+  }
+
+  markAsInProgress(cita: any): void {
+    Swal.fire({
+      title: 'Confirmar llegada',
+      text: `¿Deseas marcar la cita de ${cita.petName} como en curso?`,
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonText: 'Sí, confirmar llegada',
+      cancelButtonText: 'No, cancelar',
+      confirmButtonColor: '#0e7490',
+      cancelButtonColor: '#6b7280'
+    }).then((result) => {
+      if (!result.isConfirmed) {
+        return;
+      }
+
+      this.appointmentService.startAppointment(cita.id).subscribe({
+        next: () => {
+          cita.status = 'IN_PROGRESS';
+          Swal.fire({
+            icon: 'success',
+            title: 'Llegada confirmada',
+            text: 'La cita se ha pasado a estado en curso.',
+            confirmButtonColor: '#0e7490'
+          });
+          this.cdr.detectChanges();
+          this.refreshMetrics();
+        },
+        error: (err) => {
+          console.error('Error iniciando la cita:', err);
+          Swal.fire({
+            icon: 'error',
+            title: 'Error',
+            text: this.extractErrorMessage(err, 'No se pudo confirmar la llegada. Intenta de nuevo.'),
+            confirmButtonColor: '#0e7490'
+          });
+        }
+      });
+    });
+  }
+
+  markAsMissed(cita: any): void {
+    Swal.fire({
+      title: 'Marcar inasistencia',
+      text: `¿Deseas marcar la cita de ${cita.petName} como perdida?`,
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonText: 'Sí, marcar inasistencia',
+      cancelButtonText: 'No, cancelar',
+      confirmButtonColor: '#dc2626',
+      cancelButtonColor: '#6b7280'
+    }).then((result) => {
+      if (!result.isConfirmed) {
+        return;
+      }
+
+      this.appointmentService.missAppointment(cita.id).subscribe({
+        next: () => {
+          cita.status = 'MISSED';
+          Swal.fire({
+            icon: 'success',
+            title: 'Cita marcada como perdida',
+            text: 'La cita se ha registrado como no asistida.',
+            confirmButtonColor: '#0e7490'
+          });
+          this.cdr.detectChanges();
+          this.refreshMetrics();
+        },
+        error: (err) => {
+          console.error('Error marcando inasistencia:', err);
+          Swal.fire({
+            icon: 'error',
+            title: 'Error',
+            text: this.extractErrorMessage(err, 'No se pudo marcar la inasistencia. Intenta de nuevo.'),
+            confirmButtonColor: '#0e7490'
+          });
+        }
+      });
+    });
+  }
+
+  canUpdateAttendance(status?: string): boolean {
+    const normalized = status?.toUpperCase() ?? '';
+    return ['SCHEDULED', 'PENDING', 'CONFIRMED'].includes(normalized);
   }
 
 
@@ -3198,46 +3351,7 @@ export class ReceptionistDashboardComponent implements OnInit {
 
 
 
-    switch (status) {
-
-
-      case 'SCHEDULED':
-
-
-        return this.metrics.programadas;
-
-
-      case 'CONFIRMED':
-
-
-        return this.metrics.confirmadas;
-
-
-      case 'PENDING':
-
-
-        return this.metrics.pendientes;
-
-
-      case 'CANCELLED':
-
-
-        return this.metrics.canceladas;
-
-
-      case 'COMPLETED':
-
-
-        return this.metrics.finalizadas;
-
-
-      default:
-
-
-        return this.upcomingCitas.filter(cita => cita.status?.toUpperCase() === status).length;
-
-
-    }
+    return this.upcomingCitas.filter(cita => cita.status?.toUpperCase() === status).length;
 
 
   }

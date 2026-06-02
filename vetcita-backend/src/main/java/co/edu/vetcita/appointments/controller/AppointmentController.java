@@ -70,6 +70,22 @@ public class AppointmentController {
         return ResponseEntity.ok().build();
     }
 
+    @PutMapping("/{id}/in-progress")
+    public ResponseEntity<Void> startAppointment(
+            @PathVariable Long id,
+            @RequestHeader("Authorization") String token) {
+        appointmentService.startAppointment(id, token);
+        return ResponseEntity.ok().build();
+    }
+
+    @PutMapping("/{id}/missed")
+    public ResponseEntity<Void> missAppointment(
+            @PathVariable Long id,
+            @RequestHeader("Authorization") String token) {
+        appointmentService.missAppointment(id, token);
+        return ResponseEntity.ok().build();
+    }
+
     @GetMapping("/vet/{vetId}")
     public ResponseEntity<List<AppointmentResponseDTO>> getVetAppointments(@PathVariable Long vetId) {
         return ResponseEntity.ok(appointmentService.getAppointmentsByVet(vetId));

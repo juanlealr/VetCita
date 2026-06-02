@@ -46,6 +46,14 @@ export class AppointmentService {
     return this.http.put(`${this.baseUrl}/appointments/${appointmentId}/confirm`, {});
   }
 
+  startAppointment(appointmentId: number): Observable<any> {
+    return this.http.put(`${this.baseUrl}/appointments/${appointmentId}/in-progress`, {});
+  }
+
+  missAppointment(appointmentId: number): Observable<any> {
+    return this.http.put(`${this.baseUrl}/appointments/${appointmentId}/missed`, {});
+  }
+
   getPendingAppointmentsForMonth(year: number, month: number): Observable<any[]> {
     const params = new HttpParams()
       .set('year', year.toString())
