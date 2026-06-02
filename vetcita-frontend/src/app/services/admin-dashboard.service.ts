@@ -9,6 +9,10 @@ export interface AppointmentResponseDTO {
   petName: string;
   petSpecies: string;
   vetName: string;
+  ownerName?: string;
+  serviceName?: string;
+  status?: string;
+  notes?: string;
 }
 
 export interface DashboardMetrics {
@@ -17,6 +21,8 @@ export interface DashboardMetrics {
   totalClientes: number;
   totalMascotas: number;
   ultimasCitas: AppointmentResponseDTO[];
+  upcomingCitas?: AppointmentResponseDTO[];
+  citasHoy?: AppointmentResponseDTO[];
 }
 
 @Injectable({

@@ -54,6 +54,11 @@ export class AppointmentService {
     return this.http.put(`${this.baseUrl}/appointments/${appointmentId}/missed`, {});
   }
 
+  updateAppointmentStatus(id: number, status: string): Observable<any> {
+    // Convenience wrapper: delegate to updateAppointment with minimal payload
+    return this.updateAppointment(id, { status });
+  }
+
   getPendingAppointmentsForMonth(year: number, month: number): Observable<any[]> {
     const params = new HttpParams()
       .set('year', year.toString())

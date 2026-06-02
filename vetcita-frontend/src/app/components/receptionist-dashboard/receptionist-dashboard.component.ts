@@ -2400,8 +2400,13 @@ export class ReceptionistDashboardComponent implements OnInit {
 
     }
 
+    const clientId = Number(this.scheduleForm.clientId);
+    if (!clientId || Number.isNaN(clientId)) {
+      this.clientPetsError = 'Seleccione un cliente válido para cargar sus mascotas.';
+      return;
+    }
 
-    this.petService.getPetsByClientId(Number(this.scheduleForm.clientId)).subscribe({
+    this.petService.getPetsByClientId(clientId).subscribe({
 
 
       next: (pets) => {
@@ -2422,12 +2427,15 @@ export class ReceptionistDashboardComponent implements OnInit {
         this.clientPets = [];
 
 
+        const serverMessage = err?.error?.message || err?.message;
         if (err?.status === 403) {
 
 
           this.clientPetsError = 'No tiene permiso para ver las mascotas de este cliente.';
 
 
+        } else if (serverMessage) {
+          this.clientPetsError = `Error al cargar mascotas: ${serverMessage}`;
         } else {
 
 
@@ -2767,6 +2775,9 @@ export class ReceptionistDashboardComponent implements OnInit {
         this.closeCreateAppointmentModal();
 
 
+        this.refreshDashboardAppointments();
+
+
         Swal.fire({
           icon: 'success',
           title: '¡Cita creada!',
@@ -2846,6 +2857,9 @@ export class ReceptionistDashboardComponent implements OnInit {
         this.closeCreateAppointmentModal();
 
 
+        this.refreshDashboardAppointments();
+
+
         Swal.fire({
           icon: 'success',
           title: '¡Cita actualizada!',
@@ -2884,23 +2898,48 @@ export class ReceptionistDashboardComponent implements OnInit {
 
 
   get upcomingCitas() {
-
-
+    const source = this.metrics?.upcomingCitas?.length ? this.metrics.upcomingCitas : this.metrics?.ultimasCitas ?? [];
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    const tomorrow = new Date(today);
-    tomorrow.setDate(tomorrow.getDate() + 1);
 
-    return (this.metrics?.ultimasCitas ?? []).filter(cita => {
+    return source.filter(cita => {
       if (cita.status?.toUpperCase() === 'MISSED') {
         return false;
       }
-      const citaDate = new Date(cita.date);
-      citaDate.setHours(0, 0, 0, 0);
-      return citaDate >= tomorrow;
+      const citaDate = this.parseLocalDate(cita.date);
+      if (!citaDate) {
+        return false;
+      }
+      return citaDate > today;
+    });
+  }
+
+  private refreshDashboardAppointments(): void {
+    this.dashboardService.getMetrics().subscribe({
+      next: (data) => {
+        this.metrics = data;
+      },
+      error: () => {
+        // keep existing metrics if refresh fails
+      }
     });
 
+    this.loadPendingAppointmentsForMonth(this.currentYear, this.currentMonth);
+    if (this.selectedCalendarDate) {
+      this.loadPendingAppointmentsForSelectedDay();
+    }
+  }
 
+  private parseLocalDate(dateString: string | undefined): Date | null {
+    if (!dateString) {
+      return null;
+    }
+    const parts = dateString.split('-').map(part => Number(part));
+    if (parts.length !== 3 || parts.some(isNaN)) {
+      return null;
+    }
+    const [year, month, day] = parts;
+    return new Date(year, month - 1, day);
   }
 
 

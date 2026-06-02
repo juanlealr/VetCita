@@ -13,10 +13,13 @@ export const roleGuard: CanActivateFn = (route, state) => {
   }
 
   const userRole = authService.getUserRole();
-  if (!userRole || !expectedRoles.includes(userRole)) {
-    if (userRole === 'CLIENT') router.navigate(['/client']);
-    else if (userRole === 'ADMIN') router.navigate(['/admin']);
-    else if (userRole === 'RECEPTIONIST') router.navigate(['/receptionist']);
+  const normalizedRole = userRole?.replace(/^ROLE_/, '') ?? '';
+  const roleIsAllowed = expectedRoles?.some((role) => role === userRole || role === normalizedRole);
+
+  if (!userRole || !roleIsAllowed) {
+    if (normalizedRole === 'CLIENT') router.navigate(['/client']);
+    else if (normalizedRole === 'ADMIN') router.navigate(['/admin']);
+    else if (normalizedRole === 'RECEPTIONIST') router.navigate(['/recepcionist/dashboard']);
     else router.navigate(['/']);
     return false;
   }

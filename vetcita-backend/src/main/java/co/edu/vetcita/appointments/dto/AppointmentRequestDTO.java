@@ -24,4 +24,7 @@ public class AppointmentRequestDTO {
 
     @NotNull(message = "La hora es obligatoria")
     private LocalTime time;
+
+    // Opcional: usado por recepcionistas/administradores para crear cita en nombre de un cliente
+    private Long clientId;
 }

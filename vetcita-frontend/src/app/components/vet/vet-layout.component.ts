@@ -1,12 +1,12 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink, RouterOutlet, Router } from '@angular/router';
+import { RouterOutlet, Router } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 
 @Component({
   selector: 'app-vet-layout',
   standalone: true,
-  imports: [CommonModule, RouterLink, RouterOutlet],
+  imports: [CommonModule, RouterOutlet],
   template: `
     <div class="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100">
       <!-- Navbar superior elegante -->
@@ -23,9 +23,9 @@ import { AuthService } from '../../services/auth.service';
 
             <!-- Nombre completo del veterinario centrado -->
             <div class="absolute left-1/2 transform -translate-x-1/2">
-              @if (vetFullName) {
+              <ng-container *ngIf="vetFullName">
                 <span class="text-xl font-semibold text-slate-700">{{ vetFullName }}</span>
-              }
+              </ng-container>
             </div>
 
             <!-- Botón cerrar sesión derecha -->

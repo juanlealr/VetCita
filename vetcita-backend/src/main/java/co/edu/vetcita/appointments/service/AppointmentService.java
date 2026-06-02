@@ -12,6 +12,10 @@ import co.edu.vetcita.pets.PetInfo;
 import co.edu.vetcita.services.MedicalServiceModuleApi;
 import co.edu.vetcita.users.UserServiceApi;
 import co.edu.vetcita.vets.VetModuleApi;
+import co.edu.vetcita.appointments.repository.MedicalRecordRepository;
+import co.edu.vetcita.appointments.domain.MedicalRecord;
+import co.edu.vetcita.appointments.dto.MedicalRecordDTO;
+import co.edu.vetcita.appointments.dto.MedicalRecordRequestDTO;
 import co.edu.vetcita.security.JwtService;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
@@ -31,6 +35,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class AppointmentService {
 
+    @SuppressWarnings("unused")
     private static final Logger logger = LoggerFactory.getLogger(AppointmentService.class);
 
     private final AppointmentRepository appointmentRepository;
@@ -38,6 +43,7 @@ public class AppointmentService {
     private final PetModuleApi petModuleApi;
     private final MedicalServiceModuleApi medicalServiceModuleApi;
     private final VetModuleApi vetModuleApi;
+    private final MedicalRecordRepository medicalRecordRepository;
     private final UserServiceApi userServiceApi;
 
     private static final List<LocalTime> STANDARD_TIME_SLOTS = List.of(
@@ -254,7 +260,7 @@ public class AppointmentService {
         PetInfo petInfo = petModuleApi.getPetInfo(appointment.getPetId());
         String serviceName = medicalServiceModuleApi.getServiceName(appointment.getServiceId());
         String vetName = vetModuleApi.getVetName(appointment.getVetId());
-        String ownerName = userServiceApi.getFullName(appointment.getClientId());
+        String ownerName = userServiceApi.getUserName(appointment.getClientId());
 
         return AppointmentResponseDTO.builder()
                 .id(appointment.getId())
@@ -268,8 +274,74 @@ public class AppointmentService {
                 .petSpecies(petInfo.species())
                 .serviceName(serviceName)
                 .vetName(vetName)
+                .clientName(ownerName)
                 .ownerName(ownerName)
                 .notes(appointment.getNotes())
+                .build();
+    }
+
+    public List<AppointmentResponseDTO> getAppointmentsByVet(Long vetId, String token) {
+        String jwt = normalizeToken(token);
+        Long requesterId = jwtService.extractUserId(jwt);
+        String userRole = jwtService.extractRole(jwt);
+
+        if (vetId == null) {
+            if (userRole != null && userRole.contains("VET")) {
+                vetId = requesterId;
+            } else {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Vet id no proporcionado");
+            }
+        }
+
+        return getAppointmentsByVet(vetId);
+    }
+
+    public MedicalRecordDTO getOrCreateMedicalRecord(Long appointmentId, String token) {
+        Appointment appointment = appointmentRepository.findById(appointmentId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cita no encontrada"));
+
+        MedicalRecord record = medicalRecordRepository.findByAppointmentId(appointmentId)
+                .orElseGet(() -> {
+                    MedicalRecord r = MedicalRecord.builder().appointment(appointment).build();
+                    return medicalRecordRepository.save(r);
+                });
+
+        return mapToMedicalRecordDTO(record);
+    }
+
+    public MedicalRecordDTO saveMedicalRecord(Long appointmentId, MedicalRecordRequestDTO request, String token) {
+        Appointment appointment = appointmentRepository.findById(appointmentId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cita no encontrada"));
+
+        MedicalRecord record = medicalRecordRepository.findByAppointmentId(appointmentId)
+                .orElseGet(() -> MedicalRecord.builder().appointment(appointment).build());
+
+        record.setDiagnosis(request.getDiagnosis());
+        record.setTreatment(request.getTreatment());
+        record.setObservations(request.getObservations());
+        record.setVetNotes(request.getVetNotes());
+
+        MedicalRecord saved = medicalRecordRepository.save(record);
+        return mapToMedicalRecordDTO(saved);
+    }
+
+    public List<MedicalRecordDTO> getPetMedicalHistory(Long petId, String token) {
+        return medicalRecordRepository.findAll().stream()
+                .filter(r -> r.getAppointment() != null && r.getAppointment().getPetId() != null && r.getAppointment().getPetId().equals(petId))
+                .map(this::mapToMedicalRecordDTO)
+                .collect(Collectors.toList());
+    }
+
+    private MedicalRecordDTO mapToMedicalRecordDTO(MedicalRecord record) {
+        return MedicalRecordDTO.builder()
+                .id(record.getId())
+                .appointmentId(record.getAppointment() != null ? record.getAppointment().getId() : null)
+                .appointmentDate(record.getAppointment() != null ? record.getAppointment().getAppointmentDate() : null)
+                .appointmentTime(record.getAppointment() != null ? record.getAppointment().getAppointmentTime() : null)
+                .diagnosis(record.getDiagnosis())
+                .treatment(record.getTreatment())
+                .observations(record.getObservations())
+                .vetNotes(record.getVetNotes())
                 .build();
     }
 
@@ -325,6 +397,12 @@ public class AppointmentService {
                 .map(this::mapToDTO)
                 .collect(Collectors.toList());
 
+        List<AppointmentResponseDTO> upcomingCitas = appointmentRepository
+                .findByAppointmentDateAfterAndStatusNotOrderByAppointmentDateAscAppointmentTimeAsc(LocalDate.now(), AppointmentStatus.CANCELLED)
+                .stream()
+                .map(this::mapToDTO)
+                .collect(Collectors.toList());
+
         long programadas = appointmentRepository.countByStatus(AppointmentStatus.SCHEDULED);
         long confirmadas = appointmentRepository.countByStatus(AppointmentStatus.CONFIRMED);
         long pendientes = appointmentRepository.countByStatus(AppointmentStatus.PENDING);
@@ -335,6 +413,7 @@ public class AppointmentService {
                 .citasDelDia(citasHoy)
                 .citasHoy(citasHoyList)
                 .proximasCitas(proximas)
+                .upcomingCitas(upcomingCitas)
                 .totalClientes(totalClientes)
                 .totalMascotas(totalMascotas)
                 .programadas(programadas)

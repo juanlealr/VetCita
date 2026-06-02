@@ -31,7 +31,7 @@ export class PetService {
   }
 
   getPetsByClientId(clientId: number): Observable<Pet[]> {
-    return this.http.get<Pet[]>(`${this.API_URL}/user/${clientId}`);
+    return this.http.get<Pet[]>(`${this.API_URL}/client/${clientId}`);
   }
 
   registerPetForClient(clientId: number, petData: any): Observable<any> {

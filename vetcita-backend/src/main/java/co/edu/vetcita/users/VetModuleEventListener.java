@@ -5,7 +5,7 @@ import co.edu.vetcita.vets.VetCreatedEvent;
 import co.edu.vetcita.vets.VetStatusChangedEvent;
 import co.edu.vetcita.vets.VetUpdatedEvent;
 import lombok.RequiredArgsConstructor;
-import org.springframework.modulith.events.ApplicationModuleListener;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -14,7 +14,7 @@ public class VetModuleEventListener {
 
     private final ProfileService profileService;
 
-    @ApplicationModuleListener
+    @EventListener
     public void onVetCreated(VetCreatedEvent event) {
         System.out.println("✅ Evento recibido: Creando cuenta de usuario para Vet -> " + event.email());
         profileService.createVetAccount(
@@ -28,13 +28,13 @@ public class VetModuleEventListener {
         );
     }
 
-    @ApplicationModuleListener
+    @EventListener
     public void onVetStatusChanged(VetStatusChangedEvent event) {
         System.out.println("🔄 Evento recibido: Actualizando estado de Vet -> " + event.email());
         profileService.updateUserStatusByEmail(event.email(), event.isActive());
     }
 
-    @ApplicationModuleListener
+    @EventListener
     public void onVetUpdated(VetUpdatedEvent event) {
         System.out.println("📝 Evento recibido: Actualizando perfil de Vet -> " + event.email());
         profileService.updateUserDetailsByEmail(event.email(), event.phone(), event.isActive());
